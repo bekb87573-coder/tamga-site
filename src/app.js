@@ -239,12 +239,19 @@ function utm() {
   return u;
 }
 const firstUtm = utm();
+// Same rule as supabase/functions/tamga-lead/lib.ts contactValid: Telegram username, t.me link or phone with 9 to 15 digits.
+function contactValid(c) {
+  c = c.trim();
+  if (/^@?[A-Za-z][A-Za-z0-9_]{3,31}$/.test(c) || /t\.me\/[A-Za-z][A-Za-z0-9_]{3,31}/.test(c)) return true;
+  const d = c.replace(/\D/g, "");
+  return /^[+\d\s()\-]+$/.test(c) && d.length >= 9 && d.length <= 15;
+}
 const form = $("#leadform");
 if (form) form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const msg = $("#fmsg"), btn = $("button[type=submit]", form), fd = new FormData(form);
   const contact = String(fd.get("contact") || "").trim();
-  if (contact.length < 4) { msg.className = "fmsg err"; msg.textContent = I18N[lang].f_need_contact; $('input[name="contact"]', form).focus(); return; }
+  if (!contactValid(contact)) { msg.className = "fmsg err"; msg.textContent = I18N[lang].f_need_contact; $('input[name="contact"]', form).focus(); return; }
   btn.disabled = true; msg.className = "fmsg"; msg.textContent = I18N[lang].f_sending;
   const body = { name: fd.get("name"), contact, need: fd.get("need"), budget: fd.get("budget"), description: fd.get("description"),
     estimate: fd.get("estimate") || lastEstimate, website: fd.get("website"), lang, utm: firstUtm, page: location.pathname };

@@ -6,7 +6,10 @@
     "build:js": "esbuild src/app.js --bundle --minify --format=iife --target=es2019 --outfile=js/app.js",
     "build:html": "python3 build.py",
     "build": "npm run build:js && npm run build:html",
-    "test": "python3 -m pytest -q tests"
+    "test": "npm run -s test:unit && npm run -s test:py",
+    "test:unit": "esbuild supabase/functions/tamga-lead/lib.ts --format=esm --log-level=warning --outfile=tests/_out/lead_lib.mjs && node --test tests/lead_lib.test.mjs",
+    "test:py": "python3 -m pytest -q tests",
+    "check:functions": "esbuild supabase/functions/tamga-lead/index.ts supabase/functions/tamga-bot/index.ts --bundle --format=esm --platform=neutral --external:jsr:* --outdir=tests/_out/fn --log-level=warning"
   },
   "dependencies": {
     "gsap": "3.15.1",

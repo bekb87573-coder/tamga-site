@@ -131,15 +131,28 @@ def test_lead_form_sends_payload_and_shows_success(page, base_url):
     assert page.errors == [], page.errors
 
 
-def test_lead_form_requires_contact(page, base_url):
+@pytest.mark.parametrize("contact", ["ab", "hello world", "12345", "@1abc"])
+def test_lead_form_rejects_bad_contact(page, base_url, contact):
     sent = _mock_lead(page)
     page.goto(base_url + "/ru/")
     page.wait_for_timeout(500)
-    page.fill('#leadform input[name="contact"]', "ab")
-    page.eval_on_selector("#leadform", "f => f.requestSubmit ? f.dispatchEvent(new Event('submit', {cancelable: true})) : null")
+    page.fill('#leadform input[name="contact"]', contact)
+    page.eval_on_selector("#leadform", "f => f.dispatchEvent(new Event('submit', {cancelable: true}))")
     page.wait_for_timeout(300)
-    assert sent == []
+    assert sent == [], contact
     assert "err" in (page.get_attribute("#fmsg", "class") or "")
+    assert "@username" in page.text_content("#fmsg")
+
+
+@pytest.mark.parametrize("contact", ["@tamga_test", "+998 90 123 45 67", "90 123 45 67"])
+def test_lead_form_accepts_good_contact(page, base_url, contact):
+    sent = _mock_lead(page)
+    page.goto(base_url + "/ru/")
+    page.wait_for_timeout(500)
+    page.fill('#leadform input[name="contact"]', contact)
+    page.click('#leadform button[type="submit"]')
+    page.wait_for_selector("#fmsg.ok", timeout=5000)
+    assert len(sent) == 1 and sent[0]["contact"] == contact
 
 
 def test_lead_form_shows_error_when_server_fails(page, base_url):

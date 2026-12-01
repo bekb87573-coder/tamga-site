@@ -55,7 +55,7 @@ base = {
  "f_budget": ["Byudjet", "Бюджет"], "f_desc": ["Vazifa qisqacha", "Коротко о задаче"], "f_send": ["Ariza yuborish", "Отправить заявку"],
  "f_ok": ["Rahmat! Arizangiz qabul qilindi. Tez orada Telegramda yozamiz.", "Спасибо! Заявка у нас. Скоро напишем в Telegram."],
  "f_err": ["Yuborib bo‘lmadi. Telegramga yozing: @tamgauz", "Не удалось отправить. Напишите в Telegram: @tamgauz"],
- "f_need_contact": ["Telegram yoki telefon raqamingizni yozing.", "Укажите Telegram или телефон."],
+ "f_need_contact": ["Telegram (@username) yoki telefon raqamingizni yozing, masalan @tamgauz yoki 90 123 45 67.", "Укажите Telegram (@username) или телефон, например @tamgauz или 90 123 45 67."],
  "f_sending": ["Yuborilmoqda...", "Отправляем..."],
  "foot": ["Tamga Studio. Toshkent va butun O‘zbekiston bo‘ylab.", "Tamga Studio. Ташкент и весь Узбекистан."],
  "sum_fmt": ["{a} dan {b} so‘mgacha", "от {a} до {b} сум"],
