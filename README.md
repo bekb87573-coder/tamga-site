@@ -20,7 +20,7 @@ npm run build
 
 ## Тесты
 ```
-pip install pytest playwright && python3 -m playwright install chromium
+pip install pytest playwright pillow && python3 -m playwright install chromium
 npm test
 ```
 
