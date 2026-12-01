@@ -98,9 +98,12 @@ def test_client_text_rules(built):
     """House rules for client-facing copy: no dashes, no promised deadlines, no phone-call offers."""
     for lang, page in built.items():
         t = visible_text(page)
-        i18n = re.search(r"const I18N = (\{.*?\});", page, flags=re.S)
-        if i18n:
-            t += " " + " ".join(v for d in json.loads(i18n.group(1)).values() for v in d.values() if isinstance(v, str))
+        i18n = re.search(r"window\.__I18N=(\{.*?\});window", page, flags=re.S)
+        assert i18n, "I18N dictionary not found in page"
+        t += " " + " ".join(v for d in json.loads(i18n.group(1)).values() for v in d.values() if isinstance(v, str))
+        faq = re.search(r"window\.__FAQ=(\{.*?\});", page, flags=re.S)
+        assert faq, "FAQ not found in page"
+        t += " " + " ".join(x for qa in json.loads(faq.group(1)).values() for pair in qa for x in pair)
         assert not re.search(r"[—–]", t), f"{lang}: dash in client text"
         assert not re.search(r"\b\d+\s*(kun|kunda|kunda tayyor|дн(я|ей|и)|недел|hafta)\b", t, flags=re.I), f"{lang}: deadline promised"
         assert not re.search(r"позвоним|звонок|qo‘ng‘iroq qilamiz", t, flags=re.I), f"{lang}: phone call offered"

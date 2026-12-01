@@ -30,7 +30,7 @@ const I18N = window.__I18N, FAQ = window.__FAQ;
 let lang = "uz";
 function setLang(l) {
   lang = l; document.documentElement.lang = l;
-  $$("[data-k]").forEach((el) => { const v = I18N[l][el.dataset.k]; if (v != null) el.textContent = v; });
+  $$("[data-k]").forEach((el) => { const v = I18N[l][el.dataset.k]; if (v != null && el.textContent !== v) el.textContent = v; }); // skip same text: rewriting it repaints and delays LCP
   $$(".lang button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === l));
   document.title = I18N[l].title;
   $("#faq").innerHTML = FAQ[l].map(([a, b]) => `<details><summary>${a}</summary><div class="ans"><p>${b}</p></div></details>`).join("");
@@ -175,12 +175,16 @@ function heroMotion() {
   // headline intro (one orchestrated load moment)
   const lines = $$(".hero h1 .ln > span");
   if (RM) { S.hover = 0; S.imprint = 1; S.lift = 1; $$(".after-stamp").forEach((e) => (e.style.opacity = 1)); return; }
-  gsap.set(lines, { yPercent: 110 });
-  gsap.timeline({ delay: 0.15 })
-    .from(S, { hover: 0, lift: 0.6, duration: 1.4, ease: "power3.out" }, 0)
-    .to(lines, { yPercent: 0, duration: 1.1, ease: "expo.out", stagger: 0.09 }, 0.2)
-    .from(".hero .lede, .hero .actions, .hero .note", { opacity: 0, y: 18, duration: 0.8, stagger: 0.08, ease: "power2.out" }, 0.7)
-    .from(".scroll-cue", { opacity: 0, duration: 0.6 }, 1.2);
+  // On a slow connection the text has been on screen for a while when this script arrives.
+  // Hiding it again to replay the intro looks like a flash and pushes LCP to the end of the download.
+  const late = performance.now() > 1200;
+  const intro = gsap.timeline({ delay: 0.15 }).from(S, { hover: 0, lift: 0.6, duration: 1.4, ease: "power3.out" }, 0);
+  if (!late) {
+    gsap.set(lines, { yPercent: 110 });
+    intro.to(lines, { yPercent: 0, duration: 1.1, ease: "expo.out", stagger: 0.09 }, 0.2)
+      .from(".hero .lede, .hero .actions, .hero .note", { opacity: 0, y: 18, duration: 0.8, stagger: 0.08, ease: "power2.out" }, 0.7);
+  }
+  intro.from(".scroll-cue", { opacity: 0, duration: 0.6 }, 1.2);
 
   const mm = gsap.matchMedia();
   mm.add("(min-width: 0px)", () => {

@@ -162,6 +162,14 @@ def jsonld(lang):
     faq = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ[lang]]}
     return "".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (org, faq))
 
+def preloads(lang):
+    """Fonts used above the fold. Cyrillic files for the ru page, latin for uz."""
+    sub = "cyrillic" if lang == "ru" else "latin"
+    files = [f"unbounded-{sub}-800-normal", f"onest-{sub}-400-normal"]
+    if lang == "ru":
+        files.append("unbounded-latin-800-normal")  # brand name Tamga Studio in the hero
+    return "\n".join(f'<link rel="preload" href="fonts/{f}.woff2" as="font" type="font/woff2" crossorigin>' for f in files)
+
 def head(lang):
     url = "https://tamgastudio.uz/" if lang == "uz" else "https://tamgastudio.uz/ru/"
     t = I[lang]["title"]
@@ -185,7 +193,7 @@ def head(lang):
 <meta name="theme-color" content="#A8261B">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 88 88'%3E%3Crect width='88' height='88' fill='%23A8261B'/%3E%3Cpath d='M18 22H70M44 22V72' stroke='%23F3EDE2' stroke-width='13'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preload" href="fonts/unbounded-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+{preloads(lang)}
 {jsonld(lang)}'''
 
 fonts = open("src/fonts.css").read()

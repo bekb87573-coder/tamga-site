@@ -178,3 +178,19 @@ def test_csp_blocks_nothing_while_scrolling(page, base_url, path):
     page.wait_for_timeout(500)
     assert page.evaluate("window.__csp") == []
     assert page.errors == [], page.errors
+
+
+@pytest.mark.parametrize("path", ["/", "/ru/"])
+def test_hero_layout_stays_centered_on_desktop(browser, base_url, path):
+    """Guards the pinned hero: content must keep the page margins at load and while pinned."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    ctx.route("**/*", lambda r: r.continue_() if r.request.url.startswith("http://127.0.0.1") else r.abort())
+    pg = ctx.new_page()
+    pg.goto(base_url + path)
+    pg.wait_for_timeout(1500)
+    for y in (0, 500):
+        pg.evaluate(f"window.scrollTo(0, {y})")
+        pg.wait_for_timeout(600)
+        left = pg.evaluate("document.querySelector('.hero h1').getBoundingClientRect().left")
+        assert left > 60, f"{path} scroll {y}: hero glued to the left edge ({left}px)"
+    ctx.close()
