@@ -3,7 +3,7 @@
   "private": true,
   "description": "tamgastudio.uz: static site, built from src/",
   "scripts": {
-    "build:js": "esbuild src/app.js --bundle --minify --format=iife --target=es2019 --outfile=js/app.js",
+    "build:js": "rm -rf js && esbuild src/app.js --bundle --minify --splitting --format=esm --target=es2020 --outdir=js --entry-names=[name] --chunk-names=chunks/[name]-[hash]",
     "build:html": "python3 build.py",
     "build": "npm run build:js && npm run build:html",
     "test": "npm run -s test:unit && npm run -s test:py",

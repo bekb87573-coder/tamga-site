@@ -204,7 +204,7 @@ body = (tpl.replace("%LOGO_SMALL%", logo_small).replace("%TG_ICON%", tg).replace
 hs = body.index("<head>") + 6; st = body.index("<style>")
 body_wo_head = body[:hs] + "\n%HEAD%\n" + body[st:]
 body_wo_head = body_wo_head.replace("<style>", "<style>\n" + fonts, 1)
-body_wo_head = body_wo_head.replace('<script src="js/app.js" defer></script>', '<script src="js/app.js?v=4" defer></script>')
+body_wo_head = body_wo_head.replace('<script src="js/app.js" defer></script>', '<script type="module" src="js/app.js?v=4"></script>')
 FOOTLINKS = {
  "uz": '<nav class="wrap foot-links" aria-label="Brending"><b>Brending:</b><a href="/logotip-yasash/">Logotip yasash</a><a href="/logotip-animatsiyasi/">Logotip animatsiyasi</a><a href="/kafe-uchun-logotip/">Kafe uchun logotip</a><a href="/salon-uchun-logotip/">Salon uchun logotip</a></nav>',
  "ru": '<nav class="wrap foot-links" aria-label="Брендинг"><b>Брендинг:</b><a href="/ru/sozdanie-logotipa/">Создание логотипа</a><a href="/ru/animaciya-logotipa/">Анимация логотипа</a><a href="/ru/logotip-dlya-kafe/">Логотип для кафе</a><a href="/ru/logotip-dlya-salona/">Логотип для салона</a></nav>'}

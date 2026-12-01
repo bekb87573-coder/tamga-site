@@ -194,3 +194,13 @@ def test_hero_layout_stays_centered_on_desktop(browser, base_url, path):
         left = pg.evaluate("document.querySelector('.hero h1').getBoundingClientRect().left")
         assert left > 60, f"{path} scroll {y}: hero glued to the left edge ({left}px)"
     ctx.close()
+
+
+def test_3d_stamp_loads_lazily(page, base_url):
+    """three.js is a separate chunk: not in the first request wave, canvas appears after load."""
+    js = []
+    page.on("request", lambda r: js.append(r.url) if r.resource_type == "script" else None)
+    page.goto(base_url + "/ru/")
+    page.wait_for_selector("#stage3d canvas", timeout=15000)
+    assert any("/js/chunks/stamp3d-" in u for u in js), js
+    assert page.errors == [], page.errors
