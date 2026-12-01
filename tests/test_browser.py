@@ -226,3 +226,16 @@ def test_accessibility_wcag_aa(browser, base_url, path):
         problems += [f"{v['id']}: {n['target']}" for n in nodes]
     ctx.close()
     assert problems == [], problems
+
+
+def test_reduced_motion_disables_autoplay(browser, base_url):
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800}, reduced_motion="reduce")
+    ctx.route("**/*", lambda r: r.continue_() if r.request.url.startswith("http://127.0.0.1") else r.abort())
+    pg = ctx.new_page()
+    pg.goto(base_url + "/ru/")
+    pg.wait_for_timeout(800)
+    pg.evaluate("document.querySelector('.motion-sec').scrollIntoView()")
+    pg.wait_for_timeout(1200)
+    state = pg.eval_on_selector_all(".motion-sec video", "vs => vs.map(v => [v.paused, v.controls])")
+    assert state and all(paused and controls for paused, controls in state), state
+    ctx.close()

@@ -244,7 +244,8 @@ function cursorStamp() {
 /* ---------- motion videos: play only when visible ---------- */
 function videos() {
   const vio = new IntersectionObserver((es) => es.forEach((e) => { const v = e.target; if (e.isIntersecting) { if (v.preload === "none") v.preload = "auto"; v.play().catch(() => {}); } else v.pause(); }), { threshold: 0.25 });
-  $$(".motion-sec video").forEach((v) => { if (RM) { v.removeAttribute("loop"); } vio.observe(v); });
+  // Reduced motion: no autoplay, the visitor starts a video with the native controls.
+  $$(".motion-sec video").forEach((v) => { if (RM) { v.removeAttribute("loop"); v.controls = true; v.preload = "metadata"; } else vio.observe(v); });
   if (!RM) gsap.from(".mo-tiles figure, .reel", { y: 50, opacity: 0, duration: 1, stagger: 0.07, ease: "expo.out", scrollTrigger: { trigger: ".motion-sec", start: "top 75%", once: true } });
 }
 
