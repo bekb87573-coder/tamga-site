@@ -124,3 +124,37 @@ def test_form_fields(built):
         assert 'name="contact"' in form and "required" in re.search(r'<input[^>]*name="contact"[^>]*>', form).group(0)
         assert 'name="website"' in form, "honeypot missing"
         assert 'id="festimate"' in form
+
+
+def _build_with_config(tmp_path, cfg):
+    out = tmp_path / "site"
+    (out / "ru").mkdir(parents=True)
+    cfgf = tmp_path / "config.json"
+    cfgf.write_text(json.dumps(cfg))
+    env = dict(os.environ, TAMGA_OUT=str(out), TAMGA_CONFIG=str(cfgf))
+    return subprocess.run([sys.executable, "build.py"], cwd=ROOT, env=env, capture_output=True, text=True), out
+
+
+def test_analytics_off_by_default(built):
+    for page in built.values():
+        assert "mc.yandex.ru" not in page and "fbevents" not in page
+
+
+def test_analytics_on_when_ids_set(tmp_path):
+    import base64
+    import hashlib
+    r, out = _build_with_config(tmp_path, {"yandex_metrica_id": "98765432", "meta_pixel_id": "1234567890"})
+    assert r.returncode == 0, r.stderr
+    page = (out / "ru" / "index.html").read_text()
+    assert "ym(98765432,\"init\"" in page and "window.__YM=98765432" in page
+    assert "fbq('init','1234567890')" in page
+    csp = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', page).group(1)
+    assert "https://mc.yandex.ru" in csp and "https://connect.facebook.net" in csp
+    for inline in re.findall(r"<script>(.*?)</script>", page, flags=re.S):
+        h = "'sha256-" + base64.b64encode(hashlib.sha256(inline.encode()).digest()).decode() + "'"
+        assert h in csp, "inline script not allowed by CSP hash"
+
+
+def test_analytics_rejects_bad_id(tmp_path):
+    r, _ = _build_with_config(tmp_path, {"yandex_metrica_id": "12a<script>", "meta_pixel_id": ""})
+    assert r.returncode != 0 and "digits only" in (r.stderr + r.stdout)

@@ -213,13 +213,41 @@ import base64, hashlib
 # Cache busting: app.js URL changes whenever its content changes (GitHub Pages caches for 10 minutes).
 JS_VER = hashlib.sha256(open(os.path.join(ROOT, "js", "app.js"), "rb").read()).hexdigest()[:10]
 CONNECT = ["https://yysodxwxpfdaalwjfizs.supabase.co"]
+CFG = json.load(open(os.environ.get("TAMGA_CONFIG", os.path.join(ROOT, "src", "config.json"))))
+YM_ID = str(CFG.get("yandex_metrica_id") or "").strip()
+PIXEL_ID = str(CFG.get("meta_pixel_id") or "").strip()
+for _name, _v in (("yandex_metrica_id", YM_ID), ("meta_pixel_id", PIXEL_ID)):
+    if _v and not _v.isdigit():
+        raise SystemExit(f"src/config.json: {_name} must be digits only, got {_v!r}")
+EXTRA = {"script": [], "img": [], "connect": []}
+if YM_ID:
+    EXTRA["script"] += ["https://mc.yandex.ru"]; EXTRA["img"] += ["https://mc.yandex.ru", "https://mc.yandex.com"]; EXTRA["connect"] += ["https://mc.yandex.ru", "https://mc.yandex.com"]
+if PIXEL_ID:
+    EXTRA["script"] += ["https://connect.facebook.net"]; EXTRA["img"] += ["https://www.facebook.com"]; EXTRA["connect"] += ["https://www.facebook.com"]
+
+def analytics_snippet():
+    """Official loader snippets, added only when an ID is set in src/config.json. Webvisor is off to keep CSP strict."""
+    js = ""
+    if YM_ID:
+        js += ('(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();'
+               'for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}'
+               'k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})'
+               '(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");'
+               f'window.__YM={YM_ID};ym({YM_ID},"init",{{clickmap:true,trackLinks:true,accurateTrackBounce:true}});')
+    if PIXEL_ID:
+        js += ("!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};"
+               "if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;"
+               "s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');"
+               f"fbq('init','{PIXEL_ID}');fbq('track','PageView');")
+    return f"<script>{js}</script>\n" if js else ""
 
 def csp_meta(h):
     """Content Security Policy as a meta tag. Inline scripts are allowed only by their exact hash."""
     inline = re.findall(r"<script>(.*?)</script>", h, flags=re.S)
     hashes = " ".join("'sha256-" + base64.b64encode(hashlib.sha256(x.encode()).digest()).decode() + "'" for x in inline)
-    pol = ["default-src 'self'", f"script-src 'self' {hashes}".strip(), "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
-           "font-src 'self'", "media-src 'self'", "connect-src 'self' " + " ".join(CONNECT), "object-src 'none'", "base-uri 'self'", "form-action 'self'"]
+    pol = ["default-src 'self'", " ".join(["script-src 'self'"] + EXTRA["script"] + ([hashes] if hashes else [])), "style-src 'self' 'unsafe-inline'",
+           " ".join(["img-src 'self' data: blob:"] + EXTRA["img"]), "font-src 'self'", "media-src 'self'",
+           " ".join(["connect-src 'self'"] + CONNECT + EXTRA["connect"]), "object-src 'none'", "base-uri 'self'", "form-action 'self'"]
     return f'<meta http-equiv="Content-Security-Policy" content="{"; ".join(pol)}">\n<meta name="referrer" content="strict-origin-when-cross-origin">'
 
 def render(lang, path):
@@ -230,6 +258,7 @@ def render(lang, path):
             h = re.sub(r'(data-k="' + re.escape(k) + r'"[^>]*>)([^<]*)(<)', lambda m: m.group(1) + v + m.group(3), h)
     h = h.replace("%FOOTLINKS%", FOOTLINKS[lang])
     h = h.replace("js/app.js?v=4", f"js/app.js?v={JS_VER}")
+    h = h.replace("</head>", analytics_snippet() + "</head>", 1)
     h = h.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + csp_meta(h), 1)
     os.makedirs(os.path.dirname(path), exist_ok=True); open(path, "w").write(h)
     return h

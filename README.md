@@ -24,6 +24,10 @@ pip install pytest playwright && python3 -m playwright install chromium
 npm test
 ```
 
+## Аналитика
+Впишите номер счётчика Яндекс Метрики и ID пикселя Meta в `src/config.json` (только цифры), затем `npm run build`.
+Скрипты и нужные домены в CSP добавятся сами. Цель «lead» в Метрике и событие Lead в пикселе отправляются после успешной заявки.
+
 ## Деплой
 - Сайт: коммит собранных файлов в `main`.
 - Функции: `supabase functions deploy tamga-lead --no-verify-jwt` (и так же `tamga-bot`). Секрет `TAMGA_BOT_TOKEN` хранится в Supabase, в коде его нет.

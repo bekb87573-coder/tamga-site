@@ -1,0 +1,5 @@
+{
+  "_comment": "Analytics IDs. Leave empty to keep analytics off. Yandex Metrica counter number and Meta Pixel ID are digits only.",
+  "yandex_metrica_id": "",
+  "meta_pixel_id": ""
+}
