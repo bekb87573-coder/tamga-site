@@ -239,3 +239,13 @@ def test_reduced_motion_disables_autoplay(browser, base_url):
     state = pg.eval_on_selector_all(".motion-sec video", "vs => vs.map(v => [v.paused, v.controls])")
     assert state and all(paused and controls for paused, controls in state), state
     ctx.close()
+
+
+def test_untouched_selects_send_empty(page, base_url):
+    sent = _mock_lead(page)
+    page.goto(base_url + "/ru/")
+    page.wait_for_timeout(500)
+    page.fill('#leadform input[name="contact"]', "@tamga_test")
+    page.click('#leadform button[type="submit"]')
+    page.wait_for_selector("#fmsg.ok", timeout=5000)
+    assert sent[0]["need"] == "" and sent[0]["budget"] == "", sent[0]

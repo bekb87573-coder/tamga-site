@@ -83,10 +83,12 @@ for k, u, r, p in EXTRAS:
     put(f"x_{k}", u, r)
     cextras += f'<label class="opt"><input type="checkbox" name="cextra" value="{k}" data-price="{p}"><span data-k="x_{k}">{u}</span><small>+{money(p)}</small></label>'
 put("t_unknown", "Hali bilmayman", "Пока не знаю")
-fneed = "".join(f'<option value="{u}" data-k="t_{k}">{u}</option>' for k, u, r, p in TYPES) + '<option value="Hali bilmayman" data-k="t_unknown">Hali bilmayman</option>'
+NONE_OPT = '<option value="" data-k="f_none" selected>Tanlanmagan</option>'  # empty first option: untouched selects send nothing
+put("f_none", "Tanlanmagan", "Не выбрано")
+fneed = NONE_OPT + "".join(f'<option value="{u}" data-k="t_{k}">{u}</option>' for k, u, r, p in TYPES) + '<option value="Hali bilmayman" data-k="t_unknown">Hali bilmayman</option>'
 BUD = [("b1", "10 mln so‘mgacha", "до 10 млн сум"), ("b2", "10 mln dan 30 mln gacha", "от 10 до 30 млн"), ("b3", "30 mln dan ko‘p", "больше 30 млн"), ("b4", "Bilmayman", "Не знаю")]
 for k, u, r in BUD: put(k, u, r)
-fbudget = "".join(f'<option value="{u}" data-k="{k}">{u}</option>' for k, u, r in BUD)
+fbudget = NONE_OPT + "".join(f'<option value="{u}" data-k="{k}">{u}</option>' for k, u, r in BUD)
 
 # services
 ic = {
