@@ -119,8 +119,8 @@ CASES = [("Sariq Fil", "Telegram Mini App, qahvaxona", "Telegram Mini App, ко�
          ("Binafsha Qutisi", "Internet do‘kon, gullar", "Интернет-магазин, цветы"), ("Qozon Yo‘li", "Mobil ilova, restoran", "Мобильное приложение, ресторан")]
 cs = ""
 for i, (n, u, r) in enumerate(CASES):
-    put(f"c{i}", u, r)
-    cs += f'<figure><div class="ph"><img src="dev/case{i+1}.jpg" alt="{n}: {u}" loading="lazy" width="720" height="1280"></div><figcaption><b>{n}</b><span data-k="c{i}">{u}</span></figcaption></figure>'
+    put(f"c{i}", u, r); put(f"alt{i}", f"Demo loyiha {n}: {u}", f"Демо-проект {n}: {r}")
+    cs += f'<figure><div class="ph"><img src="dev/case{i+1}.jpg" alt="Demo loyiha {n}: {u}" data-kalt="alt{i}" loading="lazy" width="720" height="1280"></div><figcaption><b>{n}</b><span data-k="c{i}">{u}</span></figcaption></figure>'
 
 # marquee
 NICHES = [("Restoranlar", "Рестораны"), ("Klinikalar", "Клиники"), ("Do‘konlar", "Магазины"), ("Logistika", "Логистика"), ("Ta’lim", "Образование"),
@@ -263,6 +263,7 @@ def render(lang, path):
     if True:  # static text from the dictionary for crawlers (both languages)
         for k, v in I[lang].items():
             h = re.sub(r'(data-k="' + re.escape(k) + r'"[^>]*>)([^<]*)(<)', lambda m: m.group(1) + v + m.group(3), h)
+            h = re.sub(r'alt="[^"]*"( data-kalt="' + re.escape(k) + r'")', lambda m: 'alt="' + v.replace('"', "&quot;") + '"' + m.group(1), h)
             h = re.sub(r'aria-label="[^"]*"( data-ka="' + re.escape(k) + r'")', lambda m: 'aria-label="' + v.replace('"', "&quot;") + '"' + m.group(1), h)
     h = h.replace("%FOOTLINKS%", FOOTLINKS[lang])
     h = h.replace("js/app.js?v=4", f"js/app.js?v={JS_VER}")

@@ -169,7 +169,7 @@ def test_analytics_rejects_bad_id(tmp_path):
 
 
 def test_ru_screen_reader_labels_are_russian(built):
-    labels = re.findall(r'aria-label="([^"]*)" data-ka="', built["ru"])
+    labels = re.findall(r'aria-label="([^"]*)" data-ka="', built["ru"]) + re.findall(r'alt="([^"]*)" data-kalt="', built["ru"])
     assert len(labels) >= 8
     for lab in labels:
         assert re.search(r"[А-Яа-яЁё]", lab), f"ru page has non-Russian aria-label: {lab}"
@@ -203,3 +203,10 @@ def test_every_page_has_csp_and_referrer():
         s = open(p).read()
         assert 'http-equiv="Content-Security-Policy"' in s, f"no CSP: {p}"
         assert "object-src 'none'" in s, f"weak CSP: {p}"
+
+
+
+def test_case_images_say_demo(built):
+    for lang, word in (("uz", "Demo"), ("ru", "Демо")):
+        alts = re.findall(r'<img src="dev/case\d\.jpg" alt="([^"]*)"', built[lang])
+        assert len(alts) == 6 and all(a.startswith(word) for a in alts), alts
