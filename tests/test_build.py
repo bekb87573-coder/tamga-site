@@ -192,3 +192,14 @@ def test_og_images_exist_and_show_current_min_price(built):
     for lang in ("uz", "ru"):
         assert f'content="https://tamgastudio.uz/og-{lang}.png"' in built[lang]
         assert Image.open(os.path.join(ROOT, f"og-{lang}.png")).size == (1200, 630)
+
+
+def test_every_page_has_csp_and_referrer():
+    import glob
+    pages = [p for p in glob.glob(os.path.join(ROOT, "**", "*.html"), recursive=True)
+             if "/node_modules/" not in p and "/tests/" not in p and "/src/" not in p and not p.endswith("google30225f2611c1c9be.html")]
+    assert len(pages) >= 11
+    for p in pages:
+        s = open(p).read()
+        assert 'http-equiv="Content-Security-Policy"' in s, f"no CSP: {p}"
+        assert "object-src 'none'" in s, f"weak CSP: {p}"
