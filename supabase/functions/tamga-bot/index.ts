@@ -154,7 +154,8 @@ async function adminCommand(msg: any): Promise<boolean> {
   if (text === "/leads") {
     const r = await db("tamga_leads?select=*&order=created_at.desc&limit=10");
     if (!r?.length) { await send(chat, "Заявок пока нет."); return true; }
-    await send(chat, r.map((x: any) => `${new Date(x.created_at).toLocaleString("ru-RU", { timeZone: "Asia/Tashkent" })} · ${x.source === "site" ? "сайт" : "бот"}\n<b>${esc(x.business || x.name || "без названия")}</b>${x.city ? ", " + esc(x.city) : ""}\n${esc((x.needs ?? []).join(", "))}${x.estimate ? "\n" + esc(x.estimate) : ""}\n${esc(x.contact ?? x.phone ?? "")} ${x.username ? "@" + esc(x.username) : ""}`).join("\n\n"));
+    const out = r.map((x: any) => `${new Date(x.created_at).toLocaleString("ru-RU", { timeZone: "Asia/Tashkent" })} · ${x.source === "site" ? "сайт" : "бот"}\n<b>${esc(x.business || x.name || "без названия")}</b>${x.city ? ", " + esc(x.city) : ""}\n${esc((x.needs ?? []).join(", "))}${x.estimate ? "\n" + esc(x.estimate) : ""}\n${esc(x.contact ?? x.phone ?? "")} ${x.username ? "@" + esc(x.username) : ""}`).join("\n\n");
+    await send(chat, out.length > 4000 ? out.slice(0, 4000) + "\n…" : out); // Telegram limit is 4096
     return true;
   }
   return false;
@@ -201,7 +202,7 @@ async function onMessage(msg: any) {
     }
     if (s.step === "q5") {
       if (!msg.contact || msg.contact.user_id !== msg.from.id) return send(chat, L.contact_wrong);
-      const lead = { chat_id: chat, username: msg.from.username ?? null, first_name: msg.from.first_name ?? null, phone: msg.contact.phone_number, lang: l, business: s.data.business, city: s.data.city, needs: (s.data.needs ?? []).map((i: number) => T.ru.needs[i]), link: s.data.link ?? "" };
+      const lead = { chat_id: chat, username: msg.from.username ?? null, first_name: msg.from.first_name ?? null, phone: msg.contact.phone_number, lang: l, business: s.data.business, city: s.data.city, needs: (s.data.needs ?? []).map((i: number) => T.ru.needs[i]).filter(Boolean), link: s.data.link ?? "" };
       await db("tamga_leads", { method: "POST", body: JSON.stringify(lead) });
       const admin = await setting("admin_chat_id");
       if (admin) await send(Number(admin), `🔥 <b>Горячая заявка из бота</b>\nОтветьте в течение 5 минут\n\n<b>Бизнес:</b> ${esc(lead.business)}\n<b>Город:</b> ${esc(lead.city)}\n<b>Нужно:</b> ${esc(lead.needs.join(", "))}\n<b>Ссылка:</b> ${esc(lead.link || "нет")}\n<b>Контакт:</b> ${esc(lead.first_name ?? "")} ${lead.username ? "@" + esc(lead.username) : ""} ${esc(lead.phone)}\n<b>Язык:</b> ${l}`, { reply_markup: lead.username ? { inline_keyboard: [[{ text: "Написать", url: `https://t.me/${lead.username}` }]] } : undefined });
@@ -242,7 +243,9 @@ async function onCallback(cq: any) {
     return send(chat, L.q4, { reply_markup: { keyboard: [[{ text: L.skip }], [{ text: L.cancel }]], resize_keyboard: true } });
   }
   await tg("answerCallbackQuery", { callback_query_id: cq.id });
-  const i = Number(v); s.data.needs = s.data.needs.includes(i) ? s.data.needs.filter((x: number) => x !== i) : [...s.data.needs, i];
+  const i = Number(v);
+  if (!Number.isInteger(i) || i < 0 || i >= L.needs.length) return; // forged callback data
+  s.data.needs = s.data.needs.includes(i) ? s.data.needs.filter((x: number) => x !== i) : [...s.data.needs, i];
   await saveState(s);
   await tg("editMessageReplyMarkup", { chat_id: chat, message_id: cq.message.message_id, reply_markup: needsKb(l, s.data.needs) });
 }
