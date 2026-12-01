@@ -164,3 +164,17 @@ def test_lead_form_shows_error_when_server_fails(page, base_url):
     page.wait_for_selector("#fmsg.err", timeout=5000)
     assert "@tamgauz" in page.text_content("#fmsg")
     assert page.is_enabled('#leadform button[type="submit"]'), "button must be usable again after an error"
+
+
+@pytest.mark.parametrize("path", ["/", "/ru/"])
+def test_csp_blocks_nothing_while_scrolling(page, base_url, path):
+    page.add_init_script("window.__csp = []; document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI));")
+    page.goto(base_url + path)
+    assert page.locator('meta[http-equiv="Content-Security-Policy"]').count() == 1
+    h = page.evaluate("document.documentElement.scrollHeight")
+    for y in range(0, h, 700):
+        page.evaluate(f"window.scrollTo(0, {y})")
+        page.wait_for_timeout(120)
+    page.wait_for_timeout(500)
+    assert page.evaluate("window.__csp") == []
+    assert page.errors == [], page.errors

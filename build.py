@@ -201,6 +201,19 @@ FOOTLINKS = {
  "uz": '<nav class="wrap foot-links" aria-label="Brending"><b>Brending:</b><a href="/logotip-yasash/">Logotip yasash</a><a href="/logotip-animatsiyasi/">Logotip animatsiyasi</a><a href="/kafe-uchun-logotip/">Kafe uchun logotip</a><a href="/salon-uchun-logotip/">Salon uchun logotip</a></nav>',
  "ru": '<nav class="wrap foot-links" aria-label="Брендинг"><b>Брендинг:</b><a href="/ru/sozdanie-logotipa/">Создание логотипа</a><a href="/ru/animaciya-logotipa/">Анимация логотипа</a><a href="/ru/logotip-dlya-kafe/">Логотип для кафе</a><a href="/ru/logotip-dlya-salona/">Логотип для салона</a></nav>'}
 SEO_PAGES = [("logotip-yasash","ru/sozdanie-logotipa"),("logotip-animatsiyasi","ru/animaciya-logotipa"),("kafe-uchun-logotip","ru/logotip-dlya-kafe"),("salon-uchun-logotip","ru/logotip-dlya-salona")]
+import base64, hashlib
+# Cache busting: app.js URL changes whenever its content changes (GitHub Pages caches for 10 minutes).
+JS_VER = hashlib.sha256(open(os.path.join(ROOT, "js", "app.js"), "rb").read()).hexdigest()[:10]
+CONNECT = ["https://yysodxwxpfdaalwjfizs.supabase.co"]
+
+def csp_meta(h):
+    """Content Security Policy as a meta tag. Inline scripts are allowed only by their exact hash."""
+    inline = re.findall(r"<script>(.*?)</script>", h, flags=re.S)
+    hashes = " ".join("'sha256-" + base64.b64encode(hashlib.sha256(x.encode()).digest()).decode() + "'" for x in inline)
+    pol = ["default-src 'self'", f"script-src 'self' {hashes}".strip(), "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
+           "font-src 'self'", "media-src 'self'", "connect-src 'self' " + " ".join(CONNECT), "object-src 'none'", "base-uri 'self'", "form-action 'self'"]
+    return f'<meta http-equiv="Content-Security-Policy" content="{"; ".join(pol)}">\n<meta name="referrer" content="strict-origin-when-cross-origin">'
+
 def render(lang, path):
     h = body_wo_head.replace("%HEAD%", head(lang))
     h = h.replace('<html lang="uz">', '<html lang="uz">' if lang == "uz" else '<html lang="ru" data-force-lang="ru">')
@@ -208,6 +221,8 @@ def render(lang, path):
         for k, v in I[lang].items():
             h = re.sub(r'(data-k="' + re.escape(k) + r'"[^>]*>)([^<]*)(<)', lambda m: m.group(1) + v + m.group(3), h)
     h = h.replace("%FOOTLINKS%", FOOTLINKS[lang])
+    h = h.replace("js/app.js?v=4", f"js/app.js?v={JS_VER}")
+    h = h.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + csp_meta(h), 1)
     os.makedirs(os.path.dirname(path), exist_ok=True); open(path, "w").write(h)
     return h
 u = render("uz", f"{OUT}/index.html"); r = render("ru", f"{OUT}/ru/index.html")
