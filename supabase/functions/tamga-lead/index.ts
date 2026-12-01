@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
   const recent = await fetch(`${SB}/rest/v1/tamga_leads?source=eq.site&created_at=gte.${encodeURIComponent(since)}&select=id,contact`, { headers: H })
     .then((x) => (x.ok ? x.json() : [])).catch(() => []);
   const dup = Array.isArray(recent) ? recent.find((x: any) => String(x.contact).toLowerCase() === lead.contact.toLowerCase()) : null;
-  if (dup) return json({ ok: true, id: dup.id, duplicate: true });
+  if (dup) return json({ ok: true }); // same answer as a new lead: do not reveal duplicates
 
   const r = await fetch(`${SB}/rest/v1/tamga_leads`, { method: "POST", headers: { ...H, Prefer: "return=representation" }, body: JSON.stringify(lead) });
   if (!r.ok) { console.error("db", r.status, await r.text()); return json({ ok: false, error: "db" }, 500); }
@@ -53,5 +53,5 @@ Deno.serve(async (req) => {
         reply_markup: link ? { inline_keyboard: [[{ text: link.label, url: link.url }]] } : undefined }) })
       .then(async (x) => { if (!x.ok) console.error("tg", await x.text()); }).catch((e) => console.error("tg", e));
   }
-  return json({ ok: true, id: row?.id });
+  return json({ ok: true }); // no lead id: ids are sequential and would reveal lead volume
 });
