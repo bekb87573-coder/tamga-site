@@ -158,3 +158,18 @@ def test_analytics_on_when_ids_set(tmp_path):
 def test_analytics_rejects_bad_id(tmp_path):
     r, _ = _build_with_config(tmp_path, {"yandex_metrica_id": "12a<script>", "meta_pixel_id": ""})
     assert r.returncode != 0 and "digits only" in (r.stderr + r.stdout)
+
+
+def test_ru_screen_reader_labels_are_russian(built):
+    labels = re.findall(r'aria-label="([^"]*)" data-ka="', built["ru"])
+    assert len(labels) >= 8
+    for lab in labels:
+        assert re.search(r"[А-Яа-яЁё]", lab), f"ru page has non-Russian aria-label: {lab}"
+
+
+def test_uz_page_does_not_mix_latin_alphabets(built):
+    """Old Latin (o‘ g‘ sh ch) and the new one (ö ğ ş ç) must not be mixed on the uz page."""
+    t = visible_text(built["uz"]) + " " + " ".join(re.findall(r'aria-label="([^"]*)"', built["uz"]))
+    old = len(re.findall(r"[og]‘", t))
+    new = len(re.findall(r"[öğşçÖĞŞÇ]", t))
+    assert not (old and new), f"mixed alphabets: old-style {old}, new-style {new}"

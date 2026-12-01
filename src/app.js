@@ -28,6 +28,7 @@ const I18N = window.__I18N, FAQ = window.__FAQ;
 let lang = "uz";
 function setLang(l) {
   lang = l; document.documentElement.lang = l;
+  $$("[data-ka]").forEach((el) => { const v = I18N[l][el.dataset.ka]; if (v != null) el.setAttribute("aria-label", v); });
   $$("[data-k]").forEach((el) => { const v = I18N[l][el.dataset.k]; if (v != null && el.textContent !== v) el.textContent = v; }); // skip same text: rewriting it repaints and delays LCP
   $$(".lang button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === l));
   document.title = I18N[l].title;

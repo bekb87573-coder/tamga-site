@@ -62,6 +62,9 @@ base = {
  "snd": ["Ovoz", "Звук"],
 }
 for k, (u, r) in base.items(): put(k, u, r)
+# aria-label texts for screen readers (elements marked data-ka="key")
+for k, (u, r) in {"a_snd": ("Ovoz", "Звук"), "a_stage": ("3D muhr Tamga belgisini qog‘ozga bosadi", "3D-печать ставит знак Tamga на бумагу"),
+                  "a_prev": ("Oldingi", "Назад"), "a_next": ("Keyingi", "Вперёд")}.items(): put(k, u, r)
 
 # calculator: (key, uz, ru, base price)
 TYPES = [("landing", "Lending", "Лендинг", 2000000), ("corp", "Korporativ sayt", "Корпоративный сайт", 5000000),
@@ -129,7 +132,7 @@ MOV = [("Klassika", "Классика"), ("Muhr zarbasi", "Удар печати
 mo = ""
 for j, (vi, (u, r)) in enumerate(zip([1, 4, 5], MOV)):
     put(f"mv{j}", u, r)
-    mo += f'<figure><video src="motion/v{vi}.mp4" poster="motion/v{vi}.jpg" muted loop playsinline preload="none" aria-label="{u}"></video><figcaption data-k="mv{j}">{u}</figcaption></figure>'
+    mo += f'<figure><video src="motion/v{vi}.mp4" poster="motion/v{vi}.jpg" muted loop playsinline preload="none" aria-label="{u}" data-ka="mv{j}"></video><figcaption data-k="mv{j}">{u}</figcaption></figure>'
 
 FAQ = {"uz": [["Narx qanday hisoblanadi?", "Saytdagi narxlar boshlang‘ich. Aniq narxni vazifani muhokama qilgandan keyin yozma belgilaymiz va u o‘zgarmaydi."],
               ["Oldindan to‘lov kerakmi?", "Prototip bepul. Keyin har bir bosqich natijasini ko‘rib, qabul qilib to‘laysiz."],
@@ -256,6 +259,7 @@ def render(lang, path):
     if True:  # static text from the dictionary for crawlers (both languages)
         for k, v in I[lang].items():
             h = re.sub(r'(data-k="' + re.escape(k) + r'"[^>]*>)([^<]*)(<)', lambda m: m.group(1) + v + m.group(3), h)
+            h = re.sub(r'aria-label="[^"]*"( data-ka="' + re.escape(k) + r'")', lambda m: 'aria-label="' + v.replace('"', "&quot;") + '"' + m.group(1), h)
     h = h.replace("%FOOTLINKS%", FOOTLINKS[lang])
     h = h.replace("js/app.js?v=4", f"js/app.js?v={JS_VER}")
     h = h.replace("</head>", analytics_snippet() + "</head>", 1)
