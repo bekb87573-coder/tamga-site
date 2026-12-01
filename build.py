@@ -191,7 +191,9 @@ def head(lang):
 <meta property="og:title" content="{OGT[lang]}">
 <meta property="og:description" content="{DESC[lang]}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="https://tamgastudio.uz/og.png">
+<meta property="og:image" content="https://tamgastudio.uz/og-{lang}.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#A8261B">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 88 88'%3E%3Crect width='88' height='88' fill='%23A8261B'/%3E%3Cpath d='M18 22H70M44 22V72' stroke='%23F3EDE2' stroke-width='13'/%3E%3C/svg%3E">

@@ -181,3 +181,14 @@ def test_uz_page_does_not_mix_latin_alphabets(built):
     old = len(re.findall(r"[og]‘", t))
     new = len(re.findall(r"[öğşçÖĞŞÇ]", t))
     assert not (old and new), f"mixed alphabets: old-style {old}, new-style {new}"
+
+
+def test_og_images_exist_and_show_current_min_price(built):
+    from PIL import Image
+    m = load_build_module()
+    lo = f"{min(p for *_, p in m.SVC if p >= 1_000_000):,}".replace(",", " ")
+    script = open(os.path.join(ROOT, "scripts", "make_og.py")).read()
+    assert script.count(lo) == 2, f"scripts/make_og.py shows an old starting price, expected {lo}; edit it and run python3 scripts/make_og.py"
+    for lang in ("uz", "ru"):
+        assert f'content="https://tamgastudio.uz/og-{lang}.png"' in built[lang]
+        assert Image.open(os.path.join(ROOT, f"og-{lang}.png")).size == (1200, 630)
