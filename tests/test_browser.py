@@ -1,0 +1,153 @@
+"""Browser checks with Playwright: every page loads clean, calculator math, lead form (network is mocked, nothing is sent)."""
+import functools
+import http.server
+import json
+import os
+import threading
+
+import pytest
+
+pw = pytest.importorskip("playwright.sync_api")
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LEAD_URL = "https://yysodxwxpfdaalwjfizs.supabase.co/functions/v1/tamga-lead"
+PAGES = ["/", "/ru/", "/logotip-yasash/", "/logotip-animatsiyasi/", "/kafe-uchun-logotip/", "/salon-uchun-logotip/",
+         "/ru/sozdanie-logotipa/", "/ru/animaciya-logotipa/", "/ru/logotip-dlya-kafe/", "/ru/logotip-dlya-salona/"]
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+@pytest.fixture(scope="session")
+def base_url():
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=ROOT))
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    yield f"http://127.0.0.1:{srv.server_address[1]}"
+    srv.shutdown()
+
+
+@pytest.fixture(scope="session")
+def browser():
+    with pw.sync_playwright() as p:
+        b = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+        yield b
+        b.close()
+
+
+@pytest.fixture
+def page(browser):
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+    # Block every request that leaves localhost so tests never send real data.
+    ctx.route("**/*", lambda r: r.continue_() if r.request.url.startswith("http://127.0.0.1") else r.abort())
+    pg = ctx.new_page()
+    pg.errors = []
+    pg.on("pageerror", lambda e: pg.errors.append(str(e)))
+    pg.on("console", lambda m: pg.errors.append(m.text) if m.type == "error" and "net::ERR_FAILED" not in m.text else None)
+    yield pg
+    ctx.close()
+
+
+@pytest.mark.parametrize("path", PAGES)
+def test_page_loads_without_errors(page, base_url, path):
+    bad = []
+    page.on("response", lambda r: bad.append(f"{r.status} {r.url}") if r.status >= 400 else None)
+    page.goto(base_url + path)
+    page.wait_for_timeout(800)
+    assert page.errors == [], page.errors
+    assert bad == [], bad
+    assert page.evaluate("document.documentElement.scrollWidth") <= 1280, "horizontal overflow"
+
+
+def test_mobile_has_no_horizontal_overflow(browser, base_url):
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    ctx.route("**/*", lambda r: r.continue_() if r.request.url.startswith("http://127.0.0.1") else r.abort())
+    pg = ctx.new_page()
+    for path in ("/", "/ru/"):
+        pg.goto(base_url + path)
+        pg.wait_for_timeout(800)
+        assert pg.evaluate("document.documentElement.scrollWidth") <= 390, f"{path}: horizontal overflow on mobile"
+    ctx.close()
+
+
+def _pick(page, value, kind):
+    page.eval_on_selector(f'input[name="{kind}"][value="{value}"]', "e => { e.checked = true; e.dispatchEvent(new Event('change', {bubbles: true})); }")
+
+
+def test_calculator_sums_type_and_extras(page, base_url):
+    page.goto(base_url + "/ru/")
+    page.wait_for_timeout(500)
+    _pick(page, "shop", "ctype")
+    _pick(page, "pay", "cextra")
+    _pick(page, "lang", "cextra")
+    page.wait_for_timeout(200)
+    out = page.text_content("#cout")
+    # 8 000 000 + 1 000 000 + 500 000 = 9 500 000; upper bound rounds 1.5x to 500 000
+    assert "9 500 000" in out and "14 500 000" in out, out
+
+
+def test_calculator_every_type_shows_its_price(page, base_url):
+    page.goto(base_url + "/ru/")
+    page.wait_for_timeout(500)
+    types = page.eval_on_selector_all('input[name="ctype"]', "els => els.map(e => [e.value, +e.dataset.price])")
+    assert len(types) >= 7
+    for value, price in types:
+        _pick(page, value, "ctype")
+        out = page.text_content("#cout").replace(" ", " ")
+        assert f"{price:,}".replace(",", " ") in out, (value, out)
+
+
+def _mock_lead(page, status=200, body=None):
+    sent = []
+
+    def handler(route):
+        sent.append(json.loads(route.request.post_data or "{}"))
+        route.fulfill(status=status, content_type="application/json", body=json.dumps(body if body is not None else {"ok": True, "id": 1}),
+                      headers={"Access-Control-Allow-Origin": "*"})
+    page.context.unroute("**/*")
+    page.context.route("**/*", lambda r: r.continue_() if r.request.url.startswith("http://127.0.0.1") else (handler(r) if r.request.url == LEAD_URL else r.abort()))
+    return sent
+
+
+def test_lead_form_sends_payload_and_shows_success(page, base_url):
+    sent = _mock_lead(page)
+    page.goto(base_url + "/ru/?utm_source=test&utm_campaign=night")
+    page.wait_for_timeout(500)
+    _pick(page, "bot", "ctype")
+    page.click("#calc-cta")
+    page.fill('#leadform input[name="name"]', "Тест")
+    page.fill('#leadform input[name="contact"]', "@tamga_test")
+    page.fill('#leadform textarea[name="description"]', "Бот для заказов")
+    page.click('#leadform button[type="submit"]')
+    page.wait_for_selector("#fmsg.ok", timeout=5000)
+    assert len(sent) == 1
+    p = sent[0]
+    assert p["contact"] == "@tamga_test" and p["name"] == "Тест" and p["lang"] == "ru"
+    assert p["utm"].get("utm_source") == "test" and p["utm"].get("utm_campaign") == "night"
+    assert "2 500 000" in p["estimate"], p["estimate"]
+    assert p["website"] == "", "honeypot must be empty for humans"
+    assert page.errors == [], page.errors
+
+
+def test_lead_form_requires_contact(page, base_url):
+    sent = _mock_lead(page)
+    page.goto(base_url + "/ru/")
+    page.wait_for_timeout(500)
+    page.fill('#leadform input[name="contact"]', "ab")
+    page.eval_on_selector("#leadform", "f => f.requestSubmit ? f.dispatchEvent(new Event('submit', {cancelable: true})) : null")
+    page.wait_for_timeout(300)
+    assert sent == []
+    assert "err" in (page.get_attribute("#fmsg", "class") or "")
+
+
+def test_lead_form_shows_error_when_server_fails(page, base_url):
+    _mock_lead(page, status=500, body={"ok": False})
+    page.goto(base_url + "/")
+    page.wait_for_timeout(500)
+    page.fill('#leadform input[name="contact"]', "@tamga_test")
+    page.click('#leadform button[type="submit"]')
+    page.wait_for_selector("#fmsg.err", timeout=5000)
+    assert "@tamgauz" in page.text_content("#fmsg")
+    assert page.is_enabled('#leadform button[type="submit"]'), "button must be usable again after an error"
