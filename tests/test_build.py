@@ -48,6 +48,14 @@ def test_committed_output_matches_sources(built):
     """index.html and ru/index.html in the repo must be what build.py produces (nobody edited output by hand)."""
     assert open(os.path.join(ROOT, "index.html")).read() == built["uz"], "index.html is stale: run npm run build"
     assert open(os.path.join(ROOT, "ru", "index.html")).read() == built["ru"], "ru/index.html is stale: run npm run build"
+    assert open(os.path.join(ROOT, "404.html")).read() == open(os.path.join(OUT, "404.html")).read(), "404.html is stale: run npm run build"
+
+
+def test_404_page(built):
+    page = open(os.path.join(OUT, "404.html")).read()
+    assert '<meta name="robots" content="noindex">' in page
+    assert 'href="/"' in page and 'href="/ru/"' in page and "t.me/tamgastudio_bot" in page
+    assert not re.search(r"[—–]", visible_text(page))
 
 
 def test_no_unfilled_placeholders(built):

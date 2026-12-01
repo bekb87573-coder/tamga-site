@@ -267,6 +267,46 @@ def render(lang, path):
     os.makedirs(os.path.dirname(path), exist_ok=True); open(path, "w").write(h)
     return h
 u = render("uz", f"{OUT}/index.html"); r = render("ru", f"{OUT}/ru/index.html")
+
+# 404 page for GitHub Pages: both languages, links back to the site and the bot.
+NF = f"""<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sahifa topilmadi | Страница не найдена | Tamga Studio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 88 88'%3E%3Crect width='88' height='88' fill='%23A8261B'/%3E%3Cpath d='M18 22H70M44 22V72' stroke='%23F3EDE2' stroke-width='13'/%3E%3C/svg%3E">
+<style>
+@font-face{{font-family:Unbounded;font-weight:800;font-display:swap;src:url(/fonts/unbounded-latin-800-normal.woff2) format("woff2")}}
+@font-face{{font-family:Unbounded;font-weight:800;font-display:swap;src:url(/fonts/unbounded-cyrillic-800-normal.woff2) format("woff2");unicode-range:U+0400-045F}}
+@font-face{{font-family:Onest;font-weight:400;font-display:swap;src:url(/fonts/onest-latin-400-normal.woff2) format("woff2")}}
+@font-face{{font-family:Onest;font-weight:400;font-display:swap;src:url(/fonts/onest-cyrillic-400-normal.woff2) format("woff2");unicode-range:U+0400-045F}}
+*{{box-sizing:border-box;margin:0}}
+body{{min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:40px;padding:40px max(24px,8vw);background:{PAPER};color:{INK};font:18px/1.5 Onest,system-ui,sans-serif}}
+.logo svg{{width:180px;height:auto}}
+h1{{font-family:Unbounded,system-ui,sans-serif;font-weight:800;font-size:clamp(34px,6vw,64px);line-height:1.05}}
+.cols{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:32px}}
+p{{margin-top:12px;color:#3A352E;max-width:34ch}}
+.btns{{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}}
+a.btn{{display:inline-block;padding:14px 20px;border:2px solid {INK};color:{INK};text-decoration:none;font-weight:600}}
+a.btn.red{{background:{RED};border-color:{RED};color:{PAPER}}}
+a:focus-visible{{outline:3px solid {RED};outline-offset:3px}}
+</style>
+</head>
+<body>
+<a class="logo" href="/" aria-label="Tamga Studio">{logo_small}</a>
+<div class="cols">
+  <section lang="uz"><h1>Sahifa topilmadi</h1><p>Havola eskirgan yoki manzilda xato bor. Bosh sahifaga qayting yoki Telegramda yozing.</p>
+    <div class="btns"><a class="btn red" href="/">Bosh sahifa</a><a class="btn" href="https://t.me/tamgastudio_bot">Telegram bot</a></div></section>
+  <section lang="ru"><h1>Страница не найдена</h1><p>Ссылка устарела или в адресе ошибка. Вернитесь на главную или напишите в Telegram.</p>
+    <div class="btns"><a class="btn red" href="/ru/">На главную</a><a class="btn" href="https://t.me/tamgastudio_bot">Telegram-бот</a></div></section>
+</div>
+</body>
+</html>
+"""
+open(f"{OUT}/404.html", "w").write(NF)
 sm = '''<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url><loc>https://tamgastudio.uz/</loc><lastmod>2026-11-30</lastmod><changefreq>weekly</changefreq><priority>1.0</priority>

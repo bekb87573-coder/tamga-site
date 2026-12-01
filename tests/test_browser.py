@@ -12,7 +12,7 @@ pw = pytest.importorskip("playwright.sync_api")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEAD_URL = "https://yysodxwxpfdaalwjfizs.supabase.co/functions/v1/tamga-lead"
 PAGES = ["/", "/ru/", "/logotip-yasash/", "/logotip-animatsiyasi/", "/kafe-uchun-logotip/", "/salon-uchun-logotip/",
-         "/ru/sozdanie-logotipa/", "/ru/animaciya-logotipa/", "/ru/logotip-dlya-kafe/", "/ru/logotip-dlya-salona/"]
+         "/ru/sozdanie-logotipa/", "/ru/animaciya-logotipa/", "/ru/logotip-dlya-kafe/", "/ru/logotip-dlya-salona/", "/404.html"]
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -210,7 +210,7 @@ AXE = os.path.join(ROOT, "node_modules", "axe-core", "axe.min.js")
 
 
 @pytest.mark.skipif(not os.path.exists(AXE), reason="npm install first (axe-core)")
-@pytest.mark.parametrize("path", ["/", "/ru/", "/logotip-yasash/", "/ru/sozdanie-logotipa/"])
+@pytest.mark.parametrize("path", ["/", "/ru/", "/logotip-yasash/", "/ru/sozdanie-logotipa/", "/404.html"])
 def test_accessibility_wcag_aa(browser, base_url, path):
     """axe-core WCAG 2 A/AA. Allowed exception: manifesto words fade in on scroll (.w), they start pale on purpose."""
     ctx = browser.new_context(viewport={"width": 1280, "height": 800}, bypass_csp=True)
