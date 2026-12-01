@@ -204,3 +204,25 @@ def test_3d_stamp_loads_lazily(page, base_url):
     page.wait_for_selector("#stage3d canvas", timeout=15000)
     assert any("/js/chunks/stamp3d-" in u for u in js), js
     assert page.errors == [], page.errors
+
+
+AXE = os.path.join(ROOT, "node_modules", "axe-core", "axe.min.js")
+
+
+@pytest.mark.skipif(not os.path.exists(AXE), reason="npm install first (axe-core)")
+@pytest.mark.parametrize("path", ["/", "/ru/", "/logotip-yasash/", "/ru/sozdanie-logotipa/"])
+def test_accessibility_wcag_aa(browser, base_url, path):
+    """axe-core WCAG 2 A/AA. Allowed exception: manifesto words fade in on scroll (.w), they start pale on purpose."""
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800}, bypass_csp=True)
+    ctx.route("**/*", lambda r: r.continue_() if r.request.url.startswith("http://127.0.0.1") else r.abort())
+    pg = ctx.new_page()
+    pg.goto(base_url + path)
+    pg.wait_for_timeout(2500)  # let the intro fades finish
+    pg.add_script_tag(path=AXE)
+    res = pg.evaluate("axe.run(document, {runOnly: ['wcag2a', 'wcag2aa']})")
+    problems = []
+    for v in res["violations"]:
+        nodes = [n for n in v["nodes"] if not (v["id"] == "color-contrast" and ".w" in str(n["target"]))]
+        problems += [f"{v['id']}: {n['target']}" for n in nodes]
+    ctx.close()
+    assert problems == [], problems
